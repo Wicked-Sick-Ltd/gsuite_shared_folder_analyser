@@ -35,6 +35,8 @@ Each CSV starts with a drive-root row (`Folder Path` `/`, `MimeType` `drive`) to
 
 Each row keeps the original columns in their previous positions and adds `Folder ID` and `Parent ID` at the end. For a folder, `Parent ID` is the Drive ID when the folder is at the top level. For the drive-root row, `Folder ID` is the Drive ID and `Parent ID` is empty. A root-level file uses its own file id and parent id in those columns. Use the ids, not `Folder Path`, as the identity of a row. In `Folder Path` and the tree, a `/` or `\` that is part of a name is written as `\/` or `\\`, so an unescaped `/` always separates a parent from its child.
 
+Spreadsheet apps run a cell as a formula when it starts with `=`, `+`, `-` or `@`, so the CSV prefixes such cells with a single quote (`'`). This also applies when the character follows leading whitespace, or is the full-width form, and to cells that start with a tab, carriage return, newline or quote. To recover the original value, remove one leading `'` if it is present.
+
 ## Tests
 
 python3 -m unittest discover -s tests
