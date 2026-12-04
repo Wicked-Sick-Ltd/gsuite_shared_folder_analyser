@@ -98,6 +98,22 @@ def escape_name(name):
     # name can never reproduce the separator of a deeper path.
     return name.replace('\\', '\\\\').replace('/', '\\/')
 
+FORMULA_TRIGGERS = ('=', '+', '-', '@', '\uff1d', '\uff0b', '\uff0d', '\uff20')
+
+def neutralize_cell(value):
+    # Spreadsheets evaluate a cell that starts with a formula character, even
+    # after leading whitespace. A value that already starts with a quote is
+    # quoted again, so stripping one leading quote always recovers the value.
+    if isinstance(value, str) and (
+        value.startswith(("'", '\t', '\r', '\n'))
+        or value.lstrip().startswith(FORMULA_TRIGGERS)
+    ):
+        return "'" + value
+    return value
+
+def write_row(writer, row):
+    writer.writerow([neutralize_cell(value) for value in row])
+
 def get_parent_id(file):
     parents = file.get('parents') or ['']
     return parents[0]
@@ -157,14 +173,14 @@ if args.verbose:
 # Write CSV
 with open(OUTPUT_CSV, 'w', newline='', encoding='utf-8') as csvfile:
     writer = csv.writer(csvfile)
-    writer.writerow([
+    write_row(writer, [
         'Folder Path', 'File Count', 'Total Size (Bytes)', 'Readable Size',
         'Latest Modified Time', 'Owner Email', 'MimeType',
         'Folder ID', 'Parent ID'
     ])
 
     size, count, last_modified = get_drive_totals(files)
-    writer.writerow([
+    write_row(writer, [
         '/', count, size, human_readable_size(size),
         last_modified, 'unknown', 'drive',
         args.drive_id, ''
@@ -174,7 +190,7 @@ with open(OUTPUT_CSV, 'w', newline='', encoding='utf-8') as csvfile:
         size, count, last_modified = get_size_and_details(folder, children, file_map)
         path = get_folder_path(folder['id'], file_map)
         owner = folder.get('owners', [{}])[0].get('emailAddress', 'unknown')
-        writer.writerow([
+        write_row(writer, [
             path, count, size, human_readable_size(size),
             last_modified, owner, 'folder',
             folder['id'], get_parent_id(folder)
@@ -184,7 +200,7 @@ with open(OUTPUT_CSV, 'w', newline='', encoding='utf-8') as csvfile:
         size, count, last_modified = get_size_and_details(item, children, file_map)
         path = get_folder_path(item['id'], file_map)
         owner = item.get('owners', [{}])[0].get('emailAddress', 'unknown')
-        writer.writerow([
+        write_row(writer, [
             path, count, size, human_readable_size(size),
             last_modified, owner, item['mimeType'],
             item['id'], get_parent_id(item)
